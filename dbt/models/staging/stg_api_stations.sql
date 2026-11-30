@@ -28,29 +28,111 @@ latest as (
 
 ),
 
+cleaned as (
+
+    select
+        trim(code)                                      as station_code,
+        trim(stationid)                                 as station_id,
+        trim(brandid)                                   as brand_id,
+        -- Collapse repeated spaces ("Shell Reddy  Express" -> "Shell Reddy Express")
+        regexp_replace(trim(brand), r'\s+', ' ')        as brand,
+        regexp_replace(trim(name), r'\s+', ' ')         as station_name,
+        regexp_replace(trim(address), r'\s+', ' ')      as address,
+        isAdBlueAvailable                               as is_adblue_available,
+        first_seen_snapshot,
+        last_seen_snapshot
+    from latest
+
+),
+
+parsed as (
+
+    select
+        *,
+        -- Tidy a copy of the address for splitting (the original is kept for display):
+        --   remove a trailing ", AU" and a comma before the state ("Uralla, NSW 2358")
+        regexp_replace(
+            regexp_replace(address, r'(?i),\s*AU$', ''),
+            r'(?i),\s*(NSW|ACT)\s+(\d{4})$', r' \1 \2')                   as address_for_split
+    from cleaned
+
+),
+
+split as (
+
+    select
+        *,
+        regexp_extract(address_for_split, r'(\d{4})$')                    as postcode,
+        -- Usual format "street, SUBURB NSW 2257": suburb = text after the last comma
+        upper(trim(regexp_extract(address_for_split,
+              r'(?i),\s*([^,]+?)(?:\s+(?:NSW|ACT))?\s+\d{4}$')))         as suburb_from_comma,
+        -- Address without state and postcode, used for matching below
+        upper(trim(regexp_replace(address_for_split,
+              r'(?i)\s*(?:NSW|ACT)?\s*\d{4}$', '')))                      as address_before_postcode
+    from parsed
+
+),
+
+known_suburbs as (
+
+    -- Suburb + postcode pairs we already know: from addresses that split normally,
+    -- and from the history files (which have a separate suburb column)
+    select distinct suburb_from_comma as suburb, postcode
+    from split
+    where suburb_from_comma is not null
+
+    union distinct
+
+    select distinct suburb, postcode
+    from {{ ref('stg_history_prices') }}
+    where suburb is not null
+
+),
+
+matched as (
+
+    -- Addresses with no comma (e.g. "275 PACIFIC HWY Hornsby NSW 2077"):
+    -- find known suburbs for the same postcode that the address ENDS with.
+    -- If several match ("TAMWORTH", "WEST TAMWORTH"), the longest wins.
+    select
+        s.station_code,
+        k.suburb,
+        row_number() over (partition by s.station_code
+                           order by length(k.suburb) desc) as match_rank
+    from split as s
+    join known_suburbs as k
+        on k.postcode = s.postcode
+       and ends_with(concat(' ', s.address_before_postcode), concat(' ', k.suburb))
+    where s.suburb_from_comma is null
+
+),
+
 final as (
 
     select
-        trim(code)                 as station_code,
-        trim(stationid)            as station_id,
-        trim(brandid)              as brand_id,
-        trim(brand)                as brand,
-        trim(name)                 as station_name,
-        trim(address)              as address,
-
-        -- Take suburb and postcode from "307-313 Ocean Beach Road, UMINA BEACH NSW 2257"
-        upper(trim(regexp_extract(address,
-             r'(?i),\s*([^,]+?)(?:\s+(?:NSW|ACT))?\s+\d{4}\s*$')))             as suburb,
-        regexp_extract(address, r'(\d{4})\s*$')                                 as postcode,
-
-        isAdBlueAvailable          as is_adblue_available,
-        first_seen_snapshot,
-        last_seen_snapshot,
+        s.station_code,
+        s.station_id,
+        s.brand_id,
+        s.brand,
+        s.station_name,
+        s.address,
+        coalesce(s.suburb_from_comma, m.suburb)         as suburb,
+        case
+            when s.suburb_from_comma is not null then 'address'
+            when m.suburb is not null then 'matched'
+        end                                             as suburb_source,  -- how the suburb was found
+        s.postcode,
+        s.is_adblue_available,
+        s.first_seen_snapshot,
+        s.last_seen_snapshot,
         -- False if the station has dropped out of the API (e.g. closed)
-        last_seen_snapshot = (select max(snapshot_date) from source) as is_active
+        s.last_seen_snapshot = (select max(snapshot_date) from source) as is_active
 
         -- latitude and longitude are left out (kept in raw if ever needed)
-    from latest
+    from split as s
+    left join matched as m
+        on m.station_code = s.station_code
+       and m.match_rank = 1
 
 )
 

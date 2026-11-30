@@ -10,13 +10,15 @@ with source as (
 
 renamed as (
 
-    -- Consistent snake_case names; trim stray spaces; standardise case
+    -- Consistent snake_case names; tidy spaces; standardise case
     select
-        trim(ServiceStationName)   as station_name,
-        trim(Address)              as address,
+        -- Collapse repeated spaces, so "Shell Reddy  Express" and
+        -- "Shell Reddy Express" give the same station_key
+        regexp_replace(trim(ServiceStationName), r'\s+', ' ')   as station_name,
+        regexp_replace(trim(Address), r'\s+', ' ')              as address,
         upper(trim(Suburb))        as suburb,
         trim(Postcode)             as postcode,
-        trim(Brand)                as brand,
+        regexp_replace(trim(Brand), r'\s+', ' ')                as brand,
         upper(trim(FuelCode))      as fuel_code,
         PriceUpdatedDate           as price_updated_at,   -- Sydney local time
         Price                      as price_cpl,          -- cents per litre

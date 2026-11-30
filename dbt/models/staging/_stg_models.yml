@@ -71,11 +71,13 @@ models:
         data_tests:
           - not_null
       - name: suburb
-        description: Taken from the address (uppercase)
+        description: From the address (uppercase). See suburb_source
         data_tests:
           - not_null:
               config:
                 severity: warn   # a few addresses may not follow the usual format
+      - name: suburb_source
+        description: "'address' = after the last comma; 'matched' = known suburb for the same postcode found at the end of the address; blank = not found"
       - name: postcode
         description: Last 4 digits of the address
         data_tests:
