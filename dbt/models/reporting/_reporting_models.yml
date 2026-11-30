@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: dim_stations
+    description: >
+      One row per station from the FuelCheck API (all of NSW), with Greater Sydney
+      and SA4 region from the postcode seed. Fact tables filter to is_greater_sydney.
+    columns:
+      - name: station_code
+        description: Station identifier, joins to fct_current_prices.station_code
+        data_tests:
+          - unique
+          - not_null
+      - name: sa4_name
+        description: ABS SA4 region (Greater Sydney stations only)
+      - name: is_greater_sydney
+        description: True if the postcode is in the ABS Greater Sydney boundary
+        data_tests:
+          - not_null
+      - name: fuel_types_available
+        description: Number of fuel types in the latest snapshot (EV not counted)
+      - name: has_fuel
+        description: False for stations with no current fuel prices (e.g. EV chargers only)
