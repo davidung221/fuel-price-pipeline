@@ -21,3 +21,22 @@ seeds:
         description: ABS SA4 region most of the postcode falls in (e.g. Sydney - Parramatta)
       - name: greater_sydney_share
         description: Share of the postcode's mesh blocks inside Greater Sydney (0.5 to 1)
+
+  - name: suburb_corrections
+    description: >
+      Manual fixes for misspelt suburb names, applied in stg_api_stations and
+      stg_history_prices. Candidates found with an EDIT_DISTANCE check, then confirmed by hand.
+    config:
+      column_types:
+        wrong_spelling: string
+        correct_spelling: string
+        note: string
+    columns:
+      - name: wrong_spelling
+        description: Suburb as it appears in the source (uppercase)
+        data_tests:
+          - unique
+          - not_null
+      - name: correct_spelling
+        data_tests:
+          - not_null

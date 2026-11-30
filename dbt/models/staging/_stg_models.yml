@@ -76,6 +76,8 @@ models:
           - not_null:
               config:
                 severity: warn   # a few addresses may not follow the usual format
+      - name: is_suburb_corrected
+        description: True if the suburb was fixed using the suburb_corrections seed
       - name: suburb_source
         description: "'address' = after the last comma; 'matched' = known suburb for the same postcode found at the end of the address; blank = not found"
       - name: postcode

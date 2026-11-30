@@ -116,7 +116,9 @@ final as (
         s.brand,
         s.station_name,
         s.address,
-        coalesce(s.suburb_from_comma, m.suburb)         as suburb,
+        -- Fix known misspellings (suburb_corrections seed)
+        coalesce(c.correct_spelling, s.suburb_from_comma, m.suburb)  as suburb,
+        c.correct_spelling is not null                  as is_suburb_corrected,
         case
             when s.suburb_from_comma is not null then 'address'
             when m.suburb is not null then 'matched'
@@ -133,6 +135,8 @@ final as (
     left join matched as m
         on m.station_code = s.station_code
        and m.match_rank = 1
+    left join {{ ref('suburb_corrections') }} as c
+        on c.wrong_spelling = coalesce(s.suburb_from_comma, m.suburb)
 
 )
 

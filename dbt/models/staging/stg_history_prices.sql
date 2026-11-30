@@ -39,25 +39,28 @@ final as (
 
     select
         -- History files have no station code, so build one from name + address
-        to_hex(md5(concat(lower(station_name), '|', lower(address)))) as station_key,
-        station_name,
-        address,
-        suburb,
-        postcode,
-        brand,
-        fuel_code,
-        price_updated_at,
-        date(price_updated_at) as price_date,
-        price_cpl,
+        to_hex(md5(concat(lower(d.station_name), '|', lower(d.address)))) as station_key,
+        d.station_name,
+        d.address,
+        -- Fix known misspellings (suburb_corrections seed)
+        coalesce(c.correct_spelling, d.suburb) as suburb,
+        d.postcode,
+        d.brand,
+        d.fuel_code,
+        d.price_updated_at,
+        date(d.price_updated_at) as price_date,
+        d.price_cpl,
 
         -- Flags (rows are kept, never deleted)
-        fuel_code in ('E10', 'U91', 'P95', 'P98', 'DL', 'PDL')
-            and price_cpl < 100        as is_outlier,   -- likely typo, e.g. 55.9 for 155.9
-        fuel_code != 'EV'              as is_fuel,      -- EV is charging, not fuel
+        d.fuel_code in ('E10', 'U91', 'P95', 'P98', 'DL', 'PDL')
+            and d.price_cpl < 100      as is_outlier,   -- likely typo, e.g. 55.9 for 155.9
+        d.fuel_code != 'EV'            as is_fuel,      -- EV is charging, not fuel
 
-        source_file,
-        loaded_at
-    from deduplicated
+        d.source_file,
+        d.loaded_at
+    from deduplicated as d
+    left join {{ ref('suburb_corrections') }} as c
+        on c.wrong_spelling = d.suburb
 
 )
 
