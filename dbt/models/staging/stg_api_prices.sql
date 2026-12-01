@@ -51,9 +51,9 @@ final as (
         last_seen_snapshot,
         price_age_days,
 
-        -- Flags (rows are kept, never deleted)
+        -- Flags (rows are kept, never deleted).
+        -- Staleness is judged per station in reporting (fct_current_prices)
         last_seen_snapshot = (select max(snapshot_date) from source) as is_current,  -- in the latest snapshot
-        price_age_days > 7                                         as is_stale,    -- not updated for over 7 days
         fuel_code in ('E10', 'U91', 'P95', 'P98', 'DL', 'PDL')
             and price_cpl < 100                                    as is_outlier,
         fuel_code != 'EV'                                          as is_fuel      -- EV prices are almost all 0

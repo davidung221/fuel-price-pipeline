@@ -50,8 +50,6 @@ models:
         description: Days from the price's last update to the last snapshot that showed it
       - name: is_current
         description: True if the price appears in the latest snapshot
-      - name: is_stale
-        description: True if the price had not been updated for more than 7 days
       - name: is_outlier
         description: True for petrol/diesel prices under 100 c/L
       - name: is_fuel

@@ -112,6 +112,25 @@ filled as (
 
 ),
 
+with_age as (
+
+    select
+        *,
+        date_diff(price_date, last_change_date, day) as days_since_change
+    from filled
+
+),
+
+with_station_age as (
+
+    -- Days since the STATION changed any fuel: the smallest age across its fuels that day
+    select
+        *,
+        min(days_since_change) over (partition by station_key, price_date) as station_days_since_change
+    from with_age
+
+),
+
 final as (
 
     -- Step 5: add station details and day of week; flag stale prices
@@ -130,9 +149,12 @@ final as (
         f.day_min_price,     -- blank on days with no change
         f.day_max_price,
         f.changes_that_day,
-        date_diff(f.price_date, f.last_change_date, day)       as days_since_change,
-        date_diff(f.price_date, f.last_change_date, day) > 7   as is_stale
-    from filled as f
+        f.days_since_change,
+        f.station_days_since_change,
+        -- Stale if the station has stopped reporting (no change to ANY fuel for 7+ days)
+        -- or this fuel hasn't changed for over a month (e.g. no longer sold)
+        f.station_days_since_change > 7 or f.days_since_change > 30   as is_stale
+    from with_station_age as f
     join sydney_stations as s
         on s.station_key = f.station_key
 

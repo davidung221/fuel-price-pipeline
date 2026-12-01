@@ -46,6 +46,40 @@ models:
       - name: changes_that_day
         description: Number of price changes that day (0 = price carried forward)
       - name: days_since_change
-        description: Days since the price last changed
+        description: Days since this fuel's price last changed
+      - name: station_days_since_change
+        description: Days since the station last changed any fuel's price
       - name: is_stale
-        description: True if the price had not changed for more than 7 days (e.g. station may have closed)
+        description: True if the station has not updated any fuel for over 7 days, or this fuel for over 30 days
+
+  - name: fct_current_prices
+    description: >
+      Current fuel prices for active Greater Sydney fuel stations, from the latest API snapshot.
+      One row per station + fuel. Use is_usable rows for "cheapest now".
+    columns:
+      - name: station_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_stations')
+                field: station_code
+      - name: fuel_code
+        data_tests:
+          - not_null
+      - name: price_cpl
+        description: Current price, cents per litre
+        data_tests:
+          - not_null
+      - name: price_updated_at
+        description: When the price last changed, Sydney time
+      - name: price_age_days
+        description: Days since this fuel's price last changed
+      - name: station_days_since_change
+        description: Days since the station last changed any fuel's price
+      - name: is_stale
+        description: True if the station has not updated any fuel for over 7 days, or this fuel for over 30 days
+      - name: is_usable
+        description: Not stale and not an outlier
+      - name: price_vs_sydney_avg_cpl
+        description: Price minus the Sydney average for the same fuel (negative = cheaper)
