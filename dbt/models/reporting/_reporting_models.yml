@@ -21,3 +21,31 @@ models:
         description: Number of fuel types in the latest snapshot (EV not counted)
       - name: has_fuel
         description: False for stations with no current fuel prices (e.g. EV chargers only)
+
+  - name: fct_daily_prices
+    description: >
+      Greater Sydney daily fuel prices from the history files. One row per station + fuel + day,
+      with the closing price filled forward on days without a change. Outliers excluded.
+    columns:
+      - name: station_key
+        description: Station identifier from the history files (name + address)
+        data_tests:
+          - not_null
+      - name: fuel_code
+        data_tests:
+          - not_null
+      - name: price_date
+        data_tests:
+          - not_null
+      - name: day_of_week_number
+        description: 1 = Monday ... 7 = Sunday
+      - name: price_cpl
+        description: Price in effect that day (closing price, filled forward), cents per litre
+        data_tests:
+          - not_null
+      - name: changes_that_day
+        description: Number of price changes that day (0 = price carried forward)
+      - name: days_since_change
+        description: Days since the price last changed
+      - name: is_stale
+        description: True if the price had not changed for more than 7 days (e.g. station may have closed)
