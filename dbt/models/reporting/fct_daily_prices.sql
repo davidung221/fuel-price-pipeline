@@ -152,8 +152,9 @@ final as (
         f.days_since_change,
         f.station_days_since_change,
         -- Stale if the station has stopped reporting (no change to ANY fuel for 7+ days)
-        -- or this fuel hasn't changed for over a month (e.g. no longer sold)
-        f.station_days_since_change > 7 or f.days_since_change > 30   as is_stale
+        -- or this fuel hasn't changed for over 60 days (e.g. no longer sold).
+        -- 60 chosen after testing 30/60/90: keeps most valid diesel prices.
+        f.station_days_since_change > 7 or f.days_since_change > 60   as is_stale
     from with_station_age as f
     join sydney_stations as s
         on s.station_key = f.station_key

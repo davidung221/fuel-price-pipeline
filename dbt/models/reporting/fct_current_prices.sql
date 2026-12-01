@@ -35,8 +35,8 @@ flagged as (
     select
         *,
         -- Same two-part rule as fct_daily_prices
-        station_days_since_change > 7 or price_age_days > 30          as is_stale,
-        not (station_days_since_change > 7 or price_age_days > 30)
+        station_days_since_change > 7 or price_age_days > 60          as is_stale,
+        not (station_days_since_change > 7 or price_age_days > 60)
             and not is_outlier                                        as is_usable
     from with_station_age
 

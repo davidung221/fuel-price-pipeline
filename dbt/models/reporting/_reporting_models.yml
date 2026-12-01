@@ -50,7 +50,7 @@ models:
       - name: station_days_since_change
         description: Days since the station last changed any fuel's price
       - name: is_stale
-        description: True if the station has not updated any fuel for over 7 days, or this fuel for over 30 days
+        description: True if the station has not updated any fuel for over 7 days, or this fuel for over 60 days
 
   - name: fct_current_prices
     description: >
@@ -78,7 +78,7 @@ models:
       - name: station_days_since_change
         description: Days since the station last changed any fuel's price
       - name: is_stale
-        description: True if the station has not updated any fuel for over 7 days, or this fuel for over 30 days
+        description: True if the station has not updated any fuel for over 7 days, or this fuel for over 60 days
       - name: is_usable
         description: Not stale and not an outlier
       - name: price_vs_sydney_avg_cpl
