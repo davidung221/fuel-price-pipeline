@@ -76,16 +76,18 @@ split as (
 known_suburbs as (
 
     -- Suburb + postcode pairs we already know: from addresses that split normally,
-    -- and from the history files (which have a separate suburb column)
+    -- and from the history files (which have a separate suburb column).
+    -- Uses the history spelling BEFORE corrections, so a misspelt address
+    -- (e.g. "Glenn Innes") can still be matched, then corrected below.
     select distinct suburb_from_comma as suburb, postcode
     from split
     where suburb_from_comma is not null
 
     union distinct
 
-    select distinct suburb, postcode
-    from {{ ref('stg_history_prices') }}
-    where suburb is not null
+    select distinct upper(trim(Suburb)) as suburb, trim(Postcode) as postcode
+    from {{ source('raw', 'fuel_price_history') }}
+    where Suburb is not null
 
 ),
 
