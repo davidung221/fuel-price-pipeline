@@ -236,7 +236,7 @@ Why: a per-fuel 7-day rule flagged half of all diesel days, because diesel doesn
 
 ### Tests
 
-- 45 tests run in every build (nightly in GitHub Actions).
+- 45 tests run in every build (daily in GitHub Actions).
 - **Error** (stops the pipeline): unique keys, not null, relationships, one-row-per-key tests.
 - **Warn** (logged only): accepted fuel codes, price ranges (100–500 c/L; LPG and E85 50–500), missing suburbs/postcodes.
 - Expected warning: the 2 regional stations without a suburb.
