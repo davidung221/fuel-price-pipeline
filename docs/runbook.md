@@ -1,6 +1,6 @@
 # Runbook: Daily Fuel Price Extract
 
-What to check, and what to do when the daily extract fails.
+What to check, and what to do when the daily pipeline fails.
 
 ## How it runs
 
@@ -8,8 +8,8 @@ What to check, and what to do when the daily extract fails.
 |---|---|
 | Workflow | `.github/workflows/daily_extract.yml` ("Daily fuel price extract") |
 | Schedule | 10:17 UTC daily = 9:17 pm Sydney (AEDT) / 8:17 pm (AEST). GitHub may start it 10–60 min late |
-| Script | `scripts/extract_prices.py` |
-| Loads | `raw.api_stations`, `raw.api_prices` (BigQuery, `australia-southeast1`) |
+| Steps | 1. `scripts/extract_prices.py` loads `raw.api_stations`, `raw.api_prices`. 2. `dbt source freshness`. 3. `dbt build` rebuilds `staging` and `reporting` and runs all tests |
+| BigQuery | Project location `australia-southeast1`; datasets `raw`, `staging`, `reporting` |
 | Secrets | `FUEL_API_KEY`, `FUEL_API_SECRET`, `GCP_PROJECT_ID`, `GCP_SA_KEY` |
 | Alerts | GitHub emails the repo owner when a run fails |
 
@@ -49,6 +49,16 @@ There should be one row per day, each with about 10,500 prices.
 | `FAIL` in pre-load checks | API returned unusual data | Read which check failed. **Nothing was loaded.** Investigate before re-running |
 | `KeyError: 'GCP_PROJECT_ID'` | Secret missing or misnamed | `gh secret list`, then re-add it |
 | `403 Access Denied` from BigQuery | Service account roles changed | Check it has BigQuery Data Editor and BigQuery Job User |
+| **Build and test models**: `ERROR` on a model | SQL or data problem in a dbt model | Run `dbt build` locally to reproduce. Fix the model, push, re-run |
+| **Build and test models**: `FAIL` on a test | Structural data problem (duplicate keys, missing values, broken join) | Find the failing rows: `dbt test --select <test_name> --store-failures`. **Raw data is already loaded**; only staging/reporting are affected until fixed |
+| `WARN` in the build log | Content check (new fuel code, price out of range, missing suburb) | Doesn't fail the run. Review weekly; fix data or adjust the test (e.g. add a suburb correction) |
+| **Check source freshness**: `WARN` on `fuel_price_history` | Over 45 days since the last history load | Load the next monthly history file |
+
+## dbt warnings currently expected
+
+| Warning | Reason |
+|---|---|
+| `not_null_stg_api_stations_suburb` (2) | Avonside and Rockley addresses have no street, and no known suburb to match. Both regional |
 
 ## Missed days
 

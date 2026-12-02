@@ -1,4 +1,6 @@
-# Runs the daily FuelCheck extract on GitHub's servers and loads it into BigQuery.
+# Runs the daily pipeline on GitHub's servers:
+#   1. extract today's FuelCheck prices into BigQuery (raw)
+#   2. dbt builds staging and reporting, and runs all tests
 name: Daily fuel price extract
 
 on:
@@ -12,13 +14,16 @@ permissions:
   contents: read # the job only needs to read the repo's code
 
 concurrency:
-  group: daily-extract # never run two extracts at the same time
+  group: daily-extract # never run two pipelines at the same time
   cancel-in-progress: false
 
 jobs:
   extract:
     runs-on: ubuntu-latest
     timeout-minutes: 15 # stop if something hangs
+
+    env:
+      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }} # used by the extract and by dbt
 
     steps:
       - name: Check out code
@@ -34,6 +39,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Log in to Google Cloud
+        # Also sets GOOGLE_APPLICATION_CREDENTIALS, which dbt's profiles.yml uses
         uses: google-github-actions/auth@v3
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
@@ -42,5 +48,15 @@ jobs:
         env:
           FUEL_API_KEY: ${{ secrets.FUEL_API_KEY }}
           FUEL_API_SECRET: ${{ secrets.FUEL_API_SECRET }}
-          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
         run: python scripts/extract_prices.py
+
+      - name: Check source freshness
+        # Warns in the log if a raw table is overdue (e.g. next monthly history file)
+        working-directory: dbt
+        run: dbt source freshness
+
+      - name: Build and test models
+        # Builds staging and reporting, then runs every test.
+        # A failed "error" test fails the run (and GitHub emails you); warnings only show in the log.
+        working-directory: dbt
+        run: dbt build
