@@ -13,6 +13,11 @@ models:
       - name: fuel_code
         data_tests:
           - not_null
+          - accepted_values:
+              arguments:
+                values: ["B20", "DL", "E10", "E85", "EV", "LPG", "P95", "P98", "PDL", "U91"]
+              config:
+                severity: warn   # a new fuel type shouldn't stop the pipeline
       - name: price_updated_at
         description: When the price changed, Sydney local time
         data_tests:
@@ -38,6 +43,11 @@ models:
       - name: fuel_code
         data_tests:
           - not_null
+          - accepted_values:
+              arguments:
+                values: ["B20", "DL", "E10", "E85", "EV", "LPG", "P95", "P98", "PDL", "U91"]
+              config:
+                severity: warn   # a new fuel type shouldn't stop the pipeline
       - name: price_cpl
         description: Cents per litre (EV entries are almost all 0, see data notes)
         data_tests:

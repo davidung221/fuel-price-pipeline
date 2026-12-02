@@ -34,6 +34,11 @@ models:
       - name: fuel_code
         data_tests:
           - not_null
+          - accepted_values:
+              arguments:
+                values: ["B20", "DL", "E10", "E85", "LPG", "P95", "P98", "PDL", "U91"]
+              config:
+                severity: warn   # EV should never appear here
       - name: price_date
         data_tests:
           - not_null
@@ -67,6 +72,11 @@ models:
       - name: fuel_code
         data_tests:
           - not_null
+          - accepted_values:
+              arguments:
+                values: ["B20", "DL", "E10", "E85", "LPG", "P95", "P98", "PDL", "U91"]
+              config:
+                severity: warn   # EV should never appear here
       - name: price_cpl
         description: Current price, cents per litre
         data_tests:
