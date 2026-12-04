@@ -7,7 +7,7 @@ What to check, and what to do when the daily pipeline fails.
 | Item | Detail |
 |---|---|
 | Workflow | `.github/workflows/daily_extract.yml` ("Daily fuel price extract") |
-| Schedule | 10:17 UTC daily = 9:17 pm Sydney (AEDT) / 8:17 pm (AEST). GitHub may start it 10–60 min late |
+| Schedule | 3 times a day: 02:17, 10:17, 18:17 UTC (1:17 pm, 9:17 pm, 5:17 am Sydney in summer). GitHub may start runs hours late or skip one; the next run covers it |
 | Steps | 1. `scripts/extract_prices.py` loads `raw.api_stations`, `raw.api_prices`. 2. `dbt source freshness`. 3. `dbt build` rebuilds `staging` and `reporting` and runs all tests |
 | BigQuery | Project location `australia-southeast1`; datasets `raw`, `staging`, `reporting` |
 | Secrets | `FUEL_API_KEY`, `FUEL_API_SECRET`, `GCP_PROJECT_ID`, `GCP_SA_KEY` |
@@ -18,7 +18,7 @@ What to check, and what to do when the daily pipeline fails.
 ```bash
 gh run list --workflow=daily_extract.yml --limit 7
 ```
-All 7 runs should show a green tick and the `schedule` event.
+Runs should show green ticks and the `schedule` event, roughly 3 a day (some may be hours late).
 
 ```sql
 SELECT snapshot_date, COUNT(*) AS price_rows
@@ -32,10 +32,7 @@ There should be one row per day, each with about 10,500 prices.
 ## When a run fails
 
 1. Open the failed run: **Actions** tab, or `gh run list --workflow=daily_extract.yml --limit 3`.
-2. Find the failing lines:
-   ```bash
-   gh run view <run-id> --log | grep -E "PASS|FAIL|removed|Done|Error"
-   ```
+2. Find the failing lines: open the run on GitHub → **extract** → expand the failed step. (Or `gh run view <run-id> --log | grep -E "PASS|FAIL|removed|Done|Error"`; the CLI doesn't return logs for every run, so use the website if it prints nothing.)
 3. Use the table below to find the cause.
 4. Fix it, then re-run: `gh workflow run daily_extract.yml`. Re-running is safe: today's rows are replaced, never duplicated.
 
@@ -99,6 +96,8 @@ GitHub pauses schedules in public repos after **60 days with no commits** and em
 
 ## Known behaviour
 
-- **Daylight saving:** the run time moves between 9:17 pm (summer) and 8:17 pm (winter), because cron uses UTC.
+- **Daylight saving:** run times move an hour between summer and winter, because cron uses UTC.
+- **Late or skipped runs:** in the first week (26 Nov – 3 Dec 2026), GitHub started scheduled runs 2–13 hours late and skipped one. Running 3 times a day means a late or missing run is covered by the next.
+- **Which snapshot a day keeps:** each run deletes and reloads that Sydney day's rows, so a date keeps its **last** run of the day.
 - **Station count changes daily** (e.g. 3,282 → 3,290). This is normal: stations open, close or start or stop reporting.
 - **Delete-then-append:** if a run fails after deleting today's rows but before loading, today has no rows until the next successful run. Re-run manually.

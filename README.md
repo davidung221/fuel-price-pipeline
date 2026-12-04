@@ -35,7 +35,7 @@ FuelCheck API            --> Python: extract, check, load   --> raw.api_stations
                                                                    v
                                                            Power BI (planned)
 
-GitHub Actions runs the extract + dbt build once a day, around 9 pm Sydney time
+GitHub Actions runs the extract + dbt build 3 times a day (usual final run around 9 pm Sydney time)
 ```
 
 | Stage | Tool | Status |
@@ -115,4 +115,4 @@ data/                        Local data files (not committed)
 - Rebranded stations get a new history `station_key`, so their price history is split in two.
 - EV charging entries have almost no real prices (900 of 902 are 0), so EV is excluded.
 - The first days of history (1–3 Nov 2024) have fewer stations while prices "warm up"; analysis starts from 4 Nov 2024.
-- The daily run time shifts by an hour with daylight saving (GitHub schedules use UTC).
+- GitHub can start scheduled runs hours late or skip them, so the pipeline runs 3 times a day; each date keeps its last snapshot of the day. Run times also shift an hour with daylight saving (GitHub schedules use UTC).

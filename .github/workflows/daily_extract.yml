@@ -5,9 +5,14 @@ name: Daily fuel price extract
 
 on:
   schedule:
-    # Cron runs on UTC. 10:17 UTC = 9:17 pm Sydney in summer (AEDT), 8:17 pm in winter (AEST).
+    # Three times a day, because GitHub can delay scheduled runs by hours or skip them.
+    # Each run replaces that Sydney day's snapshot, so extra runs are harmless and the
+    # last run of the day wins. Cron runs on UTC:
+    #   02:17 UTC = 1:17 pm Sydney (summer) / 12:17 pm (winter)
+    #   10:17 UTC = 9:17 pm Sydney (summer) /  8:17 pm (winter)  <- usual final run of the day
+    #   18:17 UTC = 5:17 am Sydney (summer) /  4:17 am (winter), next day
     # Odd minute (:17) because the top of the hour is GitHub's busiest time.
-    - cron: "17 10 * * *"
+    - cron: "17 2,10,18 * * *"
   workflow_dispatch: # adds a "Run workflow" button for manual runs
 
 permissions:
